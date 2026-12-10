@@ -20,6 +20,7 @@ export function AdminDashboard({
   setCarFeatures,
   tab,
   setTab,
+  onGoHome,
   onLogout,
   showToast,
 }) {
@@ -74,6 +75,7 @@ export function AdminDashboard({
       tabs={tabs}
       activeTab={tab}
       onTab={setTab}
+      onGoHome={onGoHome}
       onLogout={onLogout}
     >
       <div className="dashboard-content admin-content">

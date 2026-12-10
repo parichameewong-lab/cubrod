@@ -8,6 +8,9 @@ import {
   dbFetchAdvertisers,
   dbFetchLeads,
   dbFetchCarFeatures,
+  dbFetchAgentShares,
+  dbTrackAgentShareEvent,
+  dbDeleteAgentShare,
   dbUpsertCar,
   dbUpsertAgent,
   dbUpsertAdvertiser,
@@ -33,9 +36,11 @@ export function App() {
   const [cars, setCars] = useState(initialCars);
   const [leads, setLeads] = useState(initialLeads);
   const [carFeatures, setCarFeatures] = useState(DEFAULT_CAR_FEATURES);
+  const [agentShares, setAgentShares] = useState(() => getStorage(KEYS.AGENT_SHARES, []));
 
   const [currentAgent, setCurrentAgent] = useState(null);
   const [currentAdvertiser, setCurrentAdvertiser] = useState(null);
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
   const [selectedCar, setSelectedCar] = useState(initialCars[0]);
   const [activeStorefrontAgent, setActiveStorefrontAgent] = useState(null);
 
@@ -52,12 +57,13 @@ export function App() {
   useEffect(() => {
     async function loadData() {
       try {
-        const [loadedAgents, loadedAdvertisers, loadedCars, loadedLeads, loadedFeatures] = await Promise.all([
+        const [loadedAgents, loadedAdvertisers, loadedCars, loadedLeads, loadedFeatures, loadedShares] = await Promise.all([
           dbFetchAgents(),
           dbFetchAdvertisers(),
           dbFetchCars(),
           dbFetchLeads(),
           dbFetchCarFeatures(),
+          dbFetchAgentShares(),
         ]);
 
         if (loadedAgents?.length) setAgents(loadedAgents);
@@ -65,6 +71,7 @@ export function App() {
         if (loadedCars?.length) setCars(loadedCars);
         if (loadedLeads?.length) setLeads(loadedLeads);
         if (loadedFeatures?.length) setCarFeatures(loadedFeatures);
+        if (Array.isArray(loadedShares)) setAgentShares(loadedShares);
 
         const params = new URLSearchParams(window.location.search);
         const portal = params.get('portal');
@@ -75,6 +82,7 @@ export function App() {
         if (portal === 'kaitong-admin' && portalKey === expectedAdminKey) {
           sessionStorage.setItem('cubrod-admin-session', 'active');
           window.history.replaceState({}, '', window.location.pathname);
+          setIsAdminLoggedIn(true);
           setView('admin');
           setToastMsg('เข้าสู่ระบบแอดมินผ่านเว็บไข่ทองคำ (KTK) สำเร็จ');
           setTimeout(() => setToastMsg(''), 3200);
@@ -84,6 +92,7 @@ export function App() {
 
         // คงสถานะแอดมินกรณีรีเฟรชหน้าเว็บระหว่างทำงาน (จนกว่าจะกดออกจากระบบ)
         if (! params.get('car') && !params.get('ref') && sessionStorage.getItem('cubrod-admin-session') === 'active') {
+          setIsAdminLoggedIn(true);
           setView('admin');
           setLoadingDb(false);
           return;
@@ -96,13 +105,28 @@ export function App() {
         const activeAgents = loadedAgents?.length ? loadedAgents : initialAgents;
         const activeCarsList = loadedCars?.length ? loadedCars : initialCars;
 
+        // คงสถานะนายหน้ากรณีรีเฟรชหน้าเว็บ (จนกว่าจะกดออกจากระบบหรือปิดแท็บ)
+        const savedAgentId = sessionStorage.getItem('cubrod-agent-session');
+        let restoredAgent = null;
+        if (savedAgentId) {
+          restoredAgent = activeAgents.find((a) => a.id === savedAgentId) || null;
+          if (restoredAgent) {
+            setCurrentAgent(restoredAgent);
+          } else {
+            sessionStorage.removeItem('cubrod-agent-session');
+          }
+        }
+
+        let canonicalRefCode = null;
         if (refCode) {
           const foundAgent = activeAgents.find(
             (a) => a.code === refCode || a.code.toLowerCase() === refCode.toLowerCase()
           );
           if (foundAgent) {
+            canonicalRefCode = foundAgent.code;
             setActiveStorefrontAgent(foundAgent);
           } else {
+            canonicalRefCode = refCode;
             setActiveStorefrontAgent(activeAgents[0]);
           }
 
@@ -113,14 +137,14 @@ export function App() {
             if (!isFresh) {
               localStorage.setItem(
                 KEYS.FIRST_TOUCH,
-                JSON.stringify({ agentCode: refCode, createdAt: Date.now() })
+                JSON.stringify({ agentCode: canonicalRefCode, createdAt: Date.now() })
               );
-              setAttribution(refCode);
+              setAttribution(canonicalRefCode);
             } else {
               setAttribution(firstTouch.agentCode);
             }
           } catch {
-            setAttribution(refCode);
+            setAttribution(canonicalRefCode);
           }
 
           if (viewParam === 'storefront') {
@@ -132,8 +156,32 @@ export function App() {
 
         if (carId) {
           const foundCar = activeCarsList.find((c) => c.id === carId);
-          if (foundCar) setSelectedCar(foundCar);
+          if (foundCar) {
+            setSelectedCar(foundCar);
+            // บันทึกยอดคลิกและยอดวิวเมื่อลูกค้าเปิดลิงก์แนะนำของนายหน้า (ไม่นับถ้านายหน้าเจ้าของลิงก์เปิดดูเอง)
+            const isSelfAgent =
+              restoredAgent &&
+              canonicalRefCode &&
+              restoredAgent.code.toLowerCase() === canonicalRefCode.toLowerCase();
+            if (canonicalRefCode && !isSelfAgent) {
+              const sessionKey = `cubrod-ref-click-${canonicalRefCode}-${foundCar.id}`;
+              const alreadyClicked = sessionStorage.getItem(sessionKey) === '1';
+              const eventType = alreadyClicked ? 'view' : 'click';
+              if (!alreadyClicked) {
+                sessionStorage.setItem(sessionKey, '1');
+              }
+              recordShareEvent(canonicalRefCode, foundCar.id, eventType);
+            }
+          }
           setView('customer');
+        } else if (
+          savedAgentId &&
+          !refCode &&
+          sessionStorage.getItem('cubrod-agent-last-view') === 'agent'
+        ) {
+          if (restoredAgent) {
+            setView('agent');
+          }
         }
       } catch (err) {
         console.error('Failed to load data:', err);
@@ -162,15 +210,123 @@ export function App() {
     setStorage(KEYS.LEADS, leads);
   }, [leads]);
 
+  useEffect(() => {
+    setStorage(KEYS.AGENT_SHARES, agentShares);
+  }, [agentShares]);
+
+  const recordShareEvent = async (agentCode, carId, eventType) => {
+    if (!agentCode || !carId || !eventType) return;
+    const now = new Date().toISOString();
+
+    setAgentShares((prev) => {
+      const idx = prev.findIndex(
+        (s) => s.agentCode?.toLowerCase() === agentCode.toLowerCase() && s.carId === carId
+      );
+      if (idx >= 0) {
+        const existing = prev[idx];
+        const updated = {
+          ...existing,
+          shareCount: eventType === 'share' ? (existing.shareCount || 0) + 1 : existing.shareCount || 0,
+          clickCount: eventType === 'click' ? (existing.clickCount || 0) + 1 : existing.clickCount || 0,
+          viewCount:
+            eventType === 'click' || eventType === 'view'
+              ? (existing.viewCount || 0) + 1
+              : existing.viewCount || 0,
+          lastSharedAt: eventType === 'share' ? now : existing.lastSharedAt || now,
+          lastClickedAt:
+            eventType === 'click' || eventType === 'view' ? now : existing.lastClickedAt || null,
+        };
+        const next = [...prev];
+        next[idx] = updated;
+        return next.sort((a, b) => new Date(b.lastSharedAt || 0) - new Date(a.lastSharedAt || 0));
+      }
+
+      const created = {
+        id: `share-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        agentCode,
+        carId,
+        shareCount: 1,
+        clickCount: eventType === 'click' ? 1 : 0,
+        viewCount: eventType === 'click' || eventType === 'view' ? 1 : 0,
+        lastSharedAt: now,
+        lastClickedAt: eventType === 'click' || eventType === 'view' ? now : null,
+        createdAt: now,
+      };
+      return [created, ...prev];
+    });
+
+    const synced = await dbTrackAgentShareEvent(agentCode, carId, eventType);
+    if (synced) {
+      setAgentShares((prev) => {
+        const idx = prev.findIndex(
+          (s) => s.agentCode?.toLowerCase() === synced.agentCode.toLowerCase() && s.carId === synced.carId
+        );
+        if (idx >= 0) {
+          const next = [...prev];
+          next[idx] = synced;
+          return next.sort((a, b) => new Date(b.lastSharedAt || 0) - new Date(a.lastSharedAt || 0));
+        }
+        return [synced, ...prev];
+      });
+    }
+  };
+
+  const handleDeleteAgentShare = async (agentCode, carId) => {
+    if (!agentCode || !carId) return;
+    setAgentShares((prev) =>
+      prev.filter(
+        (s) => !(s.agentCode?.toLowerCase() === agentCode.toLowerCase() && s.carId === carId)
+      )
+    );
+    await dbDeleteAgentShare(agentCode, carId);
+    showToast('ลบรายการรถที่แชร์เรียบร้อยแล้ว');
+  };
+
   const showToast = (msg) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(''), 2800);
   };
 
-  const handleBackToHome = () => {
-    sessionStorage.removeItem('cubrod-admin-session');
+  const handleGoHome = () => {
+    if (currentAgent) {
+      sessionStorage.setItem('cubrod-agent-last-view', 'public');
+    }
     window.history.replaceState({}, '', window.location.pathname);
     setView('home');
+  };
+
+  const handleLogout = () => {
+    sessionStorage.removeItem('cubrod-admin-session');
+    sessionStorage.removeItem('cubrod-agent-session');
+    sessionStorage.removeItem('cubrod-agent-last-view');
+    setIsAdminLoggedIn(false);
+    setCurrentAgent(null);
+    setCurrentAdvertiser(null);
+    window.history.replaceState({}, '', window.location.pathname);
+    setView('home');
+  };
+
+  const handleBackToHome = () => {
+    handleGoHome();
+  };
+
+  const approvedAgent = currentAgent && currentAgent.status === 'approved' ? currentAgent : null;
+
+  const activeSession = isAdminLoggedIn
+    ? { role: 'admin', label: 'แดชบอร์ดแอดมิน', name: 'CUBROD Admin', targetView: 'admin' }
+    : currentAdvertiser
+    ? { role: 'advertiser', label: 'แดชบอร์ดเต็นท์รถ', name: currentAdvertiser.storeName, targetView: 'advertiser' }
+    : currentAgent
+    ? { role: 'agent', label: 'แดชบอร์ดนายหน้า', name: currentAgent.name, targetView: 'agent' }
+    : null;
+
+  const handleReturnToDashboard = () => {
+    if (activeSession) {
+      if (activeSession.role === 'agent') {
+        sessionStorage.setItem('cubrod-agent-last-view', 'agent');
+      }
+      setView(activeSession.targetView);
+    }
   };
 
   const handleSelectCar = (car, refCode) => {
@@ -241,6 +397,9 @@ export function App() {
             setView('login');
           }}
           onSelect={handleSelectCar}
+          activeSession={activeSession}
+          approvedAgent={approvedAgent}
+          onReturnToDashboard={handleReturnToDashboard}
         />
       )}
 
@@ -280,12 +439,29 @@ export function App() {
           onNavigateToRegister={() => setView('register')}
           onNavigateToAdvertiserRegister={() => setView('advertiser-register')}
           onAgent={(agent) => {
+            sessionStorage.removeItem('cubrod-admin-session');
+            sessionStorage.setItem('cubrod-agent-session', agent.id);
+            sessionStorage.setItem('cubrod-agent-last-view', 'agent');
             setCurrentAgent(agent);
+            setCurrentAdvertiser(null);
+            setIsAdminLoggedIn(false);
             setView('agent');
           }}
-          onAdmin={() => setView('admin')}
+          onAdmin={() => {
+            sessionStorage.removeItem('cubrod-agent-session');
+            sessionStorage.removeItem('cubrod-agent-last-view');
+            setIsAdminLoggedIn(true);
+            setCurrentAgent(null);
+            setCurrentAdvertiser(null);
+            setView('admin');
+          }}
           onAdvertiser={(adv) => {
+            sessionStorage.removeItem('cubrod-admin-session');
+            sessionStorage.removeItem('cubrod-agent-session');
+            sessionStorage.removeItem('cubrod-agent-last-view');
             setCurrentAdvertiser(adv);
+            setCurrentAgent(null);
+            setIsAdminLoggedIn(false);
             setView('advertiser');
           }}
         />
@@ -304,9 +480,12 @@ export function App() {
           }}
           cars={cars}
           leads={leads}
+          agentShares={agentShares}
+          onDeleteAgentShare={handleDeleteAgentShare}
           tab={agentTab}
           setTab={setAgentTab}
-          onLogout={handleBackToHome}
+          onGoHome={handleGoHome}
+          onLogout={handleLogout}
           onPreview={handleSelectCar}
           onPreviewStorefront={handlePreviewStorefront}
           showToast={showToast}
@@ -327,7 +506,8 @@ export function App() {
           setCarFeatures={setCarFeatures}
           tab={adminTab}
           setTab={setAdminTab}
-          onLogout={handleBackToHome}
+          onGoHome={handleGoHome}
+          onLogout={handleLogout}
           showToast={showToast}
         />
       )}
@@ -345,7 +525,8 @@ export function App() {
           carFeatures={carFeatures}
           tab={advertiserTab}
           setTab={setAdvertiserTab}
-          onLogout={handleBackToHome}
+          onGoHome={handleGoHome}
+          onLogout={handleLogout}
           showToast={showToast}
         />
       )}
@@ -356,6 +537,9 @@ export function App() {
           agents={agents}
           attribution={attribution}
           carFeatures={carFeatures}
+          approvedAgent={approvedAgent}
+          onRecordAgentShare={(agentCode, carId) => recordShareEvent(agentCode, carId, 'share')}
+          showToast={showToast}
           onBack={handleBackToHome}
           onLead={handleLeadSubmit}
         />

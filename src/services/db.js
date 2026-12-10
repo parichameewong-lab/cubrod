@@ -179,6 +179,18 @@ const mapLeadToDb = (lead) => ({
   updated_at: new Date().toISOString(),
 });
 
+const mapAgentShareFromDb = (item) => ({
+  id: item.id,
+  agentCode: item.agent_code,
+  carId: item.car_id,
+  shareCount: Number(item.share_count || 0),
+  clickCount: Number(item.click_count || 0),
+  viewCount: Number(item.view_count || 0),
+  lastSharedAt: item.last_shared_at,
+  lastClickedAt: item.last_clicked_at || null,
+  createdAt: item.created_at,
+});
+
 // -----------------------------------------------------------------------------
 // CARS SERVICE
 // -----------------------------------------------------------------------------
@@ -399,6 +411,61 @@ export const dbDeleteCarFeature = async (featureName) => {
       if (error) throw error;
     } catch (e) {
       console.warn('dbDeleteCarFeature Supabase error', e);
+    }
+  }
+};
+
+// -----------------------------------------------------------------------------
+// AGENT SHARED CARS SERVICE (รถที่นายหน้าแชร์ + คลิก + วิว)
+// -----------------------------------------------------------------------------
+export const dbFetchAgentShares = async () => {
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase
+        .from('clubrod_agent_shares')
+        .select('*')
+        .order('last_shared_at', { ascending: false });
+
+      if (!error && Array.isArray(data)) {
+        return data.map(mapAgentShareFromDb);
+      }
+    } catch (e) {
+      console.warn('Supabase clubrod_agent_shares fetch failed', e);
+    }
+  }
+  return getStorage(KEYS.AGENT_SHARES, []);
+};
+
+export const dbTrackAgentShareEvent = async (agentCode, carId, eventType) => {
+  if (!agentCode || !carId || !eventType) return null;
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await supabase.rpc('clubrod_track_share_event', {
+        p_agent_code: agentCode,
+        p_car_id: carId,
+        p_event_type: eventType,
+      });
+      if (error) throw error;
+      if (data) return mapAgentShareFromDb(data);
+    } catch (e) {
+      console.warn('dbTrackAgentShareEvent Supabase error', e);
+    }
+  }
+  return null;
+};
+
+export const dbDeleteAgentShare = async (agentCode, carId) => {
+  if (!agentCode || !carId) return;
+  if (isSupabaseConfigured()) {
+    try {
+      const { error } = await supabase
+        .from('clubrod_agent_shares')
+        .delete()
+        .eq('agent_code', agentCode)
+        .eq('car_id', carId);
+      if (error) throw error;
+    } catch (e) {
+      console.warn('dbDeleteAgentShare Supabase error', e);
     }
   }
 };

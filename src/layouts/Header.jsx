@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
 import Logo from '../components/common/Logo';
 
-export function Header({ onRegister, onAdvertiserRegister, onLogin, onMobileLogin }) {
+export function Header({
+  onRegister,
+  onAdvertiserRegister,
+  onLogin,
+  onMobileLogin,
+  activeSession,
+  onReturnToDashboard,
+}) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -10,23 +17,57 @@ export function Header({ onRegister, onAdvertiserRegister, onLogin, onMobileLogi
       <nav className="desktop-nav">
         <a href="#cars">รถทั้งหมด</a>
         <a href="#buying">วิธีซื้อรถ</a>
-        <button className="button small marketplace-cta" onClick={onAdvertiserRegister}>
-          ลงขายรถกับเรา
-        </button>
+        {activeSession ? (
+          <button
+            type="button"
+            className="button small return-dashboard-btn"
+            onClick={onReturnToDashboard}
+            title={activeSession.label}
+          >
+            ← กลับไปแดชบอร์ด
+          </button>
+        ) : (
+          <button className="button small marketplace-cta" onClick={onAdvertiserRegister}>
+            ลงขายรถกับเรา
+          </button>
+        )}
       </nav>
 
-      <button
-        className="mobile-menu-toggle"
-        type="button"
-        aria-label="เปิดเมนูหลัก"
-        aria-expanded={mobileOpen}
-        onClick={() => setMobileOpen(!mobileOpen)}
-      >
-        <span aria-hidden="true">☰</span>เมนู
-      </button>
+      <div className="mobile-header-actions">
+        {activeSession && (
+          <button
+            type="button"
+            className="mobile-dashboard-pill"
+            onClick={onReturnToDashboard}
+          >
+            ← แดชบอร์ด
+          </button>
+        )}
+        <button
+          className="mobile-menu-toggle"
+          type="button"
+          aria-label="เปิดเมนูหลัก"
+          aria-expanded={mobileOpen}
+          onClick={() => setMobileOpen(!mobileOpen)}
+        >
+          <span aria-hidden="true">☰</span>เมนู
+        </button>
+      </div>
 
       {mobileOpen && (
         <nav id="mobile-main-menu" className="mobile-main-menu" aria-label="เมนูหลักบนมือถือ">
+          {activeSession && (
+            <button
+              type="button"
+              className="mobile-menu-dashboard-btn"
+              onClick={() => {
+                setMobileOpen(false);
+                onReturnToDashboard();
+              }}
+            >
+              ← กลับไปแดชบอร์ด ({activeSession.label})
+            </button>
+          )}
           <a href="#cars" onClick={() => setMobileOpen(false)}>
             รถทั้งหมด
           </a>
@@ -51,15 +92,17 @@ export function Header({ onRegister, onAdvertiserRegister, onLogin, onMobileLogi
           >
             สมัครนายหน้า
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMobileOpen(false);
-              onMobileLogin();
-            }}
-          >
-            เข้าสู่ระบบ
-          </button>
+          {!activeSession && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onMobileLogin();
+              }}
+            >
+              เข้าสู่ระบบ
+            </button>
+          )}
         </nav>
       )}
     </header>

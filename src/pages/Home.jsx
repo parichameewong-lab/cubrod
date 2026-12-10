@@ -5,7 +5,17 @@ import CarCard from '../components/car/CarCard';
 import IconBox from '../components/common/IconBox';
 import { formatNumber, getActivePublicCars, getBestPriceCars, getCarPhotoStyle } from '../utils/formatters';
 
-export function Home({ cars, onRegister, onAdvertiserRegister, onLogin, onMobileLogin, onSelect }) {
+export function Home({
+  cars,
+  onRegister,
+  onAdvertiserRegister,
+  onLogin,
+  onMobileLogin,
+  onSelect,
+  activeSession,
+  approvedAgent,
+  onReturnToDashboard,
+}) {
   const [selectedBrand, setSelectedBrand] = useState('');
   const [selectedModel, setSelectedModel] = useState('');
   const [selectedType, setSelectedType] = useState('');
@@ -96,6 +106,8 @@ export function Home({ cars, onRegister, onAdvertiserRegister, onLogin, onMobile
         onAdvertiserRegister={onAdvertiserRegister}
         onLogin={onLogin}
         onMobileLogin={onMobileLogin}
+        activeSession={activeSession}
+        onReturnToDashboard={onReturnToDashboard}
       />
 
       {/* Market Hero Section */}
@@ -326,6 +338,20 @@ export function Home({ cars, onRegister, onAdvertiserRegister, onLogin, onMobile
               <div className="market-car-art" style={getCarPhotoStyle(currentFeatured)}>
                 <strong>{currentFeatured.brand?.toUpperCase()}</strong>
                 <i />
+                {approvedAgent &&
+                  currentFeatured.affiliateEnabled !== false &&
+                  Number(currentFeatured.totalCommission) > 0 && (
+                    <span className="agent-photo-comm featured" title="ค่าคอมฯ นายหน้า">
+                      ฿
+                      {formatNumber(
+                        Math.round(
+                          (Number(currentFeatured.totalCommission) *
+                            (Number(currentFeatured.agentPercent) || 70)) /
+                            100
+                        )
+                      )}
+                    </span>
+                  )}
               </div>
               <div className="market-feature-footer">
                 <div>
@@ -397,7 +423,7 @@ export function Home({ cars, onRegister, onAdvertiserRegister, onLogin, onMobile
 
         <div className="market-car-grid">
           {filteredCars.map((car) => (
-            <CarCard key={car.id} car={car} onSelect={onSelect} />
+            <CarCard key={car.id} car={car} onSelect={onSelect} approvedAgent={approvedAgent} />
           ))}
         </div>
       </section>

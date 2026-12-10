@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import AppShell from '../layouts/AppShell';
 import StatCard from '../components/common/StatCard';
 import AgentCarList from '../components/car/AgentCarList';
-import CreateLinkModal from '../components/agent/CreateLinkModal';
 import { formatNumber } from '../utils/formatters';
 
 export function AgentDashboard({
@@ -10,14 +9,15 @@ export function AgentDashboard({
   onUpdate,
   cars,
   leads,
+  agentShares = [],
+  onDeleteAgentShare,
   tab,
   setTab,
+  onGoHome,
   onLogout,
   onPreview,
-  onPreviewStorefront,
   showToast,
 }) {
-  const [showCreateLink, setShowCreateLink] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState({
     name: agent.name || '',
@@ -70,11 +70,17 @@ export function AgentDashboard({
 
   const tabs = [
     { id: 'overview', label: 'ภาพรวม', icon: '⌂' },
-    { id: 'cars', label: 'เลือกรถ', icon: '▣' },
+    { id: 'cars', label: 'รถที่แชร์ไป', icon: '▣' },
     { id: 'leads', label: 'ลูกค้าของฉัน', icon: '♙' },
     { id: 'income', label: 'รายได้', icon: '฿' },
     { id: 'profile', label: 'โปรไฟล์', icon: '○' },
   ];
+
+  const myShares = agentShares.filter(
+    (s) => s.agentCode?.toLowerCase() === agent.code?.toLowerCase()
+  );
+  const totalClicks = myShares.reduce((sum, s) => sum + Number(s.clickCount || 0), 0);
+  const totalViews = myShares.reduce((sum, s) => sum + Number(s.viewCount || 0), 0);
 
   const myLeads = leads.filter((l) => l.agentCode === agent.code);
   const paidLeads = myLeads.filter((l) => l.payoutStatus === 'โอนเงินสำเร็จแล้ว' || l.payoutStatus === 'จ่ายแล้ว');
@@ -102,6 +108,7 @@ export function AgentDashboard({
         tabs={tabs}
         activeTab={tab}
         onTab={setTab}
+        onGoHome={onGoHome}
         onLogout={onLogout}
       >
         <div className="pending-page">
@@ -147,6 +154,7 @@ export function AgentDashboard({
       tabs={tabs}
       activeTab={tab}
       onTab={setTab}
+      onGoHome={onGoHome}
       onLogout={onLogout}
     >
       <div className="dashboard-content">
@@ -162,17 +170,17 @@ export function AgentDashboard({
               <button
                 type="button"
                 className="button"
-                onClick={() => setTab('cars')}
+                onClick={onGoHome}
               >
-                + สร้างลิงก์ใหม่
+                ดูหน้าประกาศเพื่อแชร์รถ
               </button>
             </div>
 
             <div className="stats-grid">
               <StatCard
                 label="คลิกลิงก์"
-                value="128"
-                note="↑ 18% จากเดือนก่อน"
+                value={formatNumber(totalClicks)}
+                note={`ยอดวิวรวม ${formatNumber(totalViews)} ครั้ง`}
                 icon="↗"
               />
               <StatCard
@@ -289,13 +297,15 @@ export function AgentDashboard({
           </>
         )}
 
-        {/* TAB 2: CARS (เลือกรถ & คัดลอกลิงก์นายหน้า) */}
+        {/* TAB 2: CARS (รถที่แชร์ไป) */}
         {tab === 'cars' && (
           <AgentCarList
             cars={cars}
+            shares={myShares}
             agent={agent}
             onPreview={onPreview}
-            showToast={showToast}
+            onDeleteShare={onDeleteAgentShare}
+            onGoHome={onGoHome}
           />
         )}
 
@@ -506,16 +516,6 @@ export function AgentDashboard({
           </>
         )}
       </div>
-
-      {showCreateLink && (
-        <CreateLinkModal
-          agent={agent}
-          cars={cars}
-          onClose={() => setShowCreateLink(false)}
-          onPreviewStorefront={onPreviewStorefront}
-          showToast={showToast}
-        />
-      )}
     </AppShell>
   );
 }

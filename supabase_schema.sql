@@ -103,6 +103,76 @@ CREATE TABLE IF NOT EXISTS public.clubrod_chats (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 7. Agent Shared Cars (ประวัติรถที่นายหน้าแชร์ พร้อมยอดคลิกและยอดวิว)
+CREATE TABLE IF NOT EXISTS public.clubrod_agent_shares (
+    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    agent_code TEXT NOT NULL,
+    car_id TEXT NOT NULL REFERENCES public.clubrod_cars(id) ON DELETE CASCADE,
+    share_count INTEGER NOT NULL DEFAULT 1,
+    click_count INTEGER NOT NULL DEFAULT 0,
+    view_count INTEGER NOT NULL DEFAULT 0,
+    last_shared_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_clicked_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (agent_code, car_id)
+);
+
+CREATE OR REPLACE FUNCTION public.clubrod_track_share_event(
+    p_agent_code TEXT,
+    p_car_id TEXT,
+    p_event_type TEXT
+)
+RETURNS public.clubrod_agent_shares
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public
+AS $$
+DECLARE
+    v_row public.clubrod_agent_shares;
+BEGIN
+    IF p_event_type = 'share' THEN
+        INSERT INTO public.clubrod_agent_shares (
+            agent_code, car_id, share_count, click_count, view_count, last_shared_at, updated_at
+        )
+        VALUES (
+            p_agent_code, p_car_id, 1, 0, 0, NOW(), NOW()
+        )
+        ON CONFLICT (agent_code, car_id) DO UPDATE SET
+            share_count = public.clubrod_agent_shares.share_count + 1,
+            last_shared_at = NOW(),
+            updated_at = NOW()
+        RETURNING * INTO v_row;
+    ELSIF p_event_type = 'click' THEN
+        INSERT INTO public.clubrod_agent_shares (
+            agent_code, car_id, share_count, click_count, view_count, last_shared_at, last_clicked_at, updated_at
+        )
+        VALUES (
+            p_agent_code, p_car_id, 1, 1, 1, NOW(), NOW(), NOW()
+        )
+        ON CONFLICT (agent_code, car_id) DO UPDATE SET
+            click_count = public.clubrod_agent_shares.click_count + 1,
+            view_count = public.clubrod_agent_shares.view_count + 1,
+            last_clicked_at = NOW(),
+            updated_at = NOW()
+        RETURNING * INTO v_row;
+    ELSIF p_event_type = 'view' THEN
+        INSERT INTO public.clubrod_agent_shares (
+            agent_code, car_id, share_count, click_count, view_count, last_shared_at, last_clicked_at, updated_at
+        )
+        VALUES (
+            p_agent_code, p_car_id, 1, 0, 1, NOW(), NOW(), NOW()
+        )
+        ON CONFLICT (agent_code, car_id) DO UPDATE SET
+            view_count = public.clubrod_agent_shares.view_count + 1,
+            updated_at = NOW()
+        RETURNING * INTO v_row;
+    END IF;
+
+    RETURN v_row;
+END;
+$$;
+
 -- ==============================================================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- ==============================================================================
@@ -113,6 +183,7 @@ ALTER TABLE public.clubrod_agents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.clubrod_cars ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.clubrod_leads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.clubrod_chats ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.clubrod_agent_shares ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Allow public read on features" ON public.clubrod_car_features;
 CREATE POLICY "Allow public read on features" ON public.clubrod_car_features FOR ALL USING (true) WITH CHECK (true);
@@ -131,6 +202,9 @@ CREATE POLICY "Allow public read/write on leads" ON public.clubrod_leads FOR ALL
 
 DROP POLICY IF EXISTS "Allow public read/write on chats" ON public.clubrod_chats;
 CREATE POLICY "Allow public read/write on chats" ON public.clubrod_chats FOR ALL USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow public read/write on agent shares" ON public.clubrod_agent_shares;
+CREATE POLICY "Allow public read/write on agent shares" ON public.clubrod_agent_shares FOR ALL USING (true) WITH CHECK (true);
 
 -- ==============================================================================
 -- Initial Seed Data (ตัวเลือกออฟชั่นเริ่มต้น)
@@ -178,6 +252,8 @@ ON CONFLICT (name) DO NOTHING;
 -- ==============================================================================
 CREATE INDEX IF NOT EXISTS idx_clubrod_cars_advertiser_id ON public.clubrod_cars(advertiser_id);
 CREATE INDEX IF NOT EXISTS idx_clubrod_leads_car_id ON public.clubrod_leads(car_id);
+CREATE INDEX IF NOT EXISTS idx_clubrod_agent_shares_car_id ON public.clubrod_agent_shares(car_id);
+CREATE INDEX IF NOT EXISTS idx_clubrod_agent_shares_agent_recent ON public.clubrod_agent_shares(agent_code, last_shared_at DESC);
 
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('clubrod-media', 'clubrod-media', true)

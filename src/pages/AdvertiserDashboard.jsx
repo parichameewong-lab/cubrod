@@ -12,6 +12,7 @@ export function AdvertiserDashboard({
   carFeatures,
   tab,
   setTab,
+  onGoHome,
   onLogout,
   showToast,
 }) {
@@ -37,6 +38,7 @@ export function AdvertiserDashboard({
         tabs={tabs}
         activeTab={tab}
         onTab={setTab}
+        onGoHome={onGoHome}
         onLogout={onLogout}
       >
         <div className="pending-page">
@@ -71,6 +73,7 @@ export function AdvertiserDashboard({
       tabs={tabs}
       activeTab={tab}
       onTab={setTab}
+      onGoHome={onGoHome}
       onLogout={onLogout}
     >
       <div className="dashboard-content">

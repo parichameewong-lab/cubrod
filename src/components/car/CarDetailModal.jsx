@@ -8,11 +8,22 @@ import {
 import { getFeatureIcon } from '../../data/carFeatures';
 import CarLoanCalculator from './CarLoanCalculator';
 
-export function CarDetailModal({ car, agents, attribution, onBack, onLead }) {
+export function CarDetailModal({
+  car,
+  agents,
+  attribution,
+  approvedAgent,
+  onRecordAgentShare,
+  showToast,
+  onBack,
+  onLead,
+}) {
   const savedProfile = getCustomerChatProfile();
 
   const [submitting, setSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState('chat'); // 'chat' or 'lead'
+  const [copiedReferral, setCopiedReferral] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
 
   // Image gallery slider & zoom state
   const [activeImgIndex, setActiveImgIndex] = useState(0);
@@ -232,12 +243,179 @@ export function CarDetailModal({ car, agents, attribution, onBack, onLead }) {
 
   const currentImg = images[activeImgIndex] || images[0];
 
+  const showAgentCommPanel =
+    Boolean(approvedAgent) &&
+    car?.affiliateEnabled !== false &&
+    Number(car?.totalCommission) > 0;
+  const agentCommissionAmount = showAgentCommPanel
+    ? Math.round((Number(car.totalCommission) * (Number(car.agentPercent) || 70)) / 100)
+    : 0;
+  const shareBaseUrl = `${(
+    import.meta.env.VITE_SUPABASE_URL || 'https://iyjeuxipzhdxczckkjiy.supabase.co'
+  ).replace(/\/$/, '')}/functions/v1/share-car`;
+
+  const agentReferralUrl =
+    showAgentCommPanel && car?.id
+      ? `${shareBaseUrl}?ref=${encodeURIComponent(approvedAgent.code)}&car=${encodeURIComponent(car.id)}`
+      : '';
+
+  const effectiveShareRef =
+    approvedAgent?.code ||
+    (attribution && attribution !== 'PLATFORM' ? attribution : '');
+  const shareUrl = car?.id
+    ? effectiveShareRef
+      ? `${shareBaseUrl}?ref=${encodeURIComponent(effectiveShareRef)}&car=${encodeURIComponent(car.id)}`
+      : `${shareBaseUrl}?car=${encodeURIComponent(car.id)}`
+    : '';
+
+  const copyTextToClipboard = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const tempInput = document.createElement('input');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+    }
+  };
+
+  const trackApprovedAgentShare = () => {
+    if (onRecordAgentShare && approvedAgent?.code && car?.id) {
+      onRecordAgentShare(approvedAgent.code, car.id);
+    }
+  };
+
+  const handleCopyAgentReferral = async () => {
+    if (!agentReferralUrl) return;
+    await copyTextToClipboard(agentReferralUrl);
+    setCopiedReferral(true);
+    trackApprovedAgentShare();
+    if (showToast) {
+      showToast('คัดลอกลิงก์แนะนำและบันทึกในรายการ "รถที่แชร์ไป" แล้ว');
+    }
+    setTimeout(() => setCopiedReferral(false), 2500);
+  };
+
+  const handleCopyShareLink = async () => {
+    if (!shareUrl) return;
+    await copyTextToClipboard(shareUrl);
+    setCopiedShare(true);
+    trackApprovedAgentShare();
+    if (showToast) {
+      showToast(
+        approvedAgent?.code
+          ? 'คัดลอกลิงก์แนะนำและบันทึกในรายการ "รถที่แชร์ไป" แล้ว'
+          : 'คัดลอกลิงก์รถคันนี้เรียบร้อยแล้ว'
+      );
+    }
+    setTimeout(() => setCopiedShare(false), 2500);
+  };
+
+  const canNativeShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const shareHeadline = `${car.title} ปี ${car.year} | CUBROD`;
+  const shareSummaryText = `🚗 ${car.title} ปี ${car.year} ราคา ฿${formatNumber(car.price)}${
+    car.monthlyPayment ? ` (ผ่อนเริ่มต้น ฿${formatNumber(car.monthlyPayment)}/เดือน)` : ''
+  }`;
+
+  const handleNativeShare = async () => {
+    if (!shareUrl || !canNativeShare) return;
+    try {
+      await navigator.share({
+        title: shareHeadline,
+        text: shareSummaryText,
+        url: shareUrl,
+      });
+      trackApprovedAgentShare();
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        await handleCopyShareLink();
+      }
+    }
+  };
+
+  const handleSocialShare = (platform) => {
+    if (!shareUrl) return;
+    trackApprovedAgentShare();
+    const targetUrl =
+      platform === 'line'
+        ? `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareSummaryText)}`
+        : `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  };
+
   return (
     <div className="customer-page">
       <div className="container">
-        <button type="button" className="detail-back-btn" onClick={onBack}>
-          <span className="arrow">←</span> กลับหน้าหลัก
-        </button>
+        <div className="detail-top-bar">
+          <button type="button" className="detail-back-btn" onClick={onBack}>
+            <span className="arrow">←</span> กลับหน้าหลัก
+          </button>
+
+          <div className="detail-share-bar" aria-label="แชร์ประกาศรถคันนี้">
+            <span className="detail-share-label">แชร์</span>
+            <button
+              type="button"
+              className="detail-share-icon-btn share-line"
+              onClick={() => handleSocialShare('line')}
+              title="แชร์ไปยัง LINE"
+              aria-label="แชร์ไปยัง LINE"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="detail-share-icon-btn share-fb"
+              onClick={() => handleSocialShare('facebook')}
+              title="แชร์ไปยัง Facebook"
+              aria-label="แชร์ไปยัง Facebook"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971H15.83c-1.491 0-1.956.93-1.956 1.886v2.267h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className={`detail-share-icon-btn share-copy${copiedShare ? ' copied' : ''}`}
+              onClick={handleCopyShareLink}
+              title={copiedShare ? 'คัดลอกลิงก์แล้ว' : 'คัดลอกลิงก์'}
+              aria-label="คัดลอกลิงก์"
+            >
+              {copiedShare ? (
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              )}
+            </button>
+            {canNativeShare && (
+              <button
+                type="button"
+                className="detail-share-icon-btn share-native"
+                onClick={handleNativeShare}
+                title="แชร์ไปยังแอปอื่นๆ"
+                aria-label="แชร์ไปยังแอปอื่นๆ"
+              >
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
 
         <div className="detail-grid">
           {/* Left Column - Car Presentation & Info */}
@@ -338,6 +516,27 @@ export function CarDetailModal({ car, agents, attribution, onBack, onLead }) {
                 )}
               </div>
             </div>
+
+            {/* Agent-Only Commission & Referral Link Card */}
+            {showAgentCommPanel && (
+              <div className="agent-detail-comm-card">
+                <div className="agent-detail-comm-top">
+                  <div className="agent-detail-comm-amount-row">
+                    <span className="agent-detail-comm-label">ค่าคอมฯ ของคุณ</span>
+                    <strong className="agent-detail-comm-value">
+                      ฿{formatNumber(agentCommissionAmount)}
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    className={`agent-copy-link-btn${copiedReferral ? ' copied' : ''}`}
+                    onClick={handleCopyAgentReferral}
+                  >
+                    {copiedReferral ? '✓ คัดลอกลิงก์แล้ว' : '📋 คัดลอกลิงก์แนะนำ'}
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="car-desc-card">
               <span className="desc-sublabel">รายละเอียดรถเบื้องต้น</span>
