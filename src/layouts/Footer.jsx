@@ -19,7 +19,7 @@ export function Footer({ onRegister, onAdvertiserRegister, onLogin }) {
         </div>
         <div className="footer-partner">
           <strong>สำหรับพาร์ทเนอร์</strong>
-          <button onClick={onAdvertiserRegister}>สร้างรายได้</button>
+          <button onClick={onAdvertiserRegister}>สมัครดีลเลอร์</button>
           <button onClick={onRegister}>สมัครนายหน้า</button>
           <button onClick={onLogin}>เข้าสู่ระบบ</button>
         </div>

@@ -135,7 +135,7 @@ export function LoginForm({
         <div className="form-group">
           <label htmlFor="login-email">อีเมลสำหรับเข้าสู่ระบบ</label>
           <div className="input-icon-wrapper">
-            <span className="field-icon">✉️</span>
+            <span className="field-icon"></span>
             <input
               id="login-email"
               type="email"
@@ -152,7 +152,7 @@ export function LoginForm({
         <div className="form-group">
           <label htmlFor="login-password">รหัสผ่าน</label>
           <div className="input-icon-wrapper">
-            <span className="field-icon">🔒</span>
+            <span className="field-icon"></span>
             <input
               id="login-password"
               type={showPassword ? 'text' : 'password'}

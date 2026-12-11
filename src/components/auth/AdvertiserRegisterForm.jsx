@@ -62,7 +62,7 @@ export function AdvertiserRegisterForm({ onBack, onComplete, onNavigateToLogin }
       onBack={onBack}
     >
       <div className="auth-form-badge dealer-badge">
-        <span className="badge-icon"></span>
+        <span className="badge-icon">🏪</span>
         <span>สำหรับเต็นท์รถและผู้ประกอบการรถยนต์มือสอง</span>
       </div>
 
@@ -74,103 +74,72 @@ export function AdvertiserRegisterForm({ onBack, onComplete, onNavigateToLogin }
           </div>
         )}
 
+        <div className="auth-form-section-title">ข้อมูลเต็นท์รถและผู้ติดต่อ</div>
+
         <div className="form-grid-2">
           <div className="form-group">
             <label htmlFor="adv-store">ชื่อเต็นท์รถ / ร้านค้า <span className="req">*</span></label>
-            <div className="input-icon-wrapper">
-              <span className="field-icon"></span>
-              <input
-                id="adv-store"
-                type="text"
-                name="storeName"
-                required
-                placeholder="เช่น สมชาย ออโต้คาร์"
-                className="clean-input"
-              />
-            </div>
+            <input
+              id="adv-store"
+              type="text"
+              name="storeName"
+              required
+              placeholder="เช่น สมชาย ออโต้คาร์"
+              className="clean-input"
+            />
           </div>
 
           <div className="form-group">
             <label htmlFor="adv-owner">ชื่อผู้ติดต่อ</label>
-            <div className="input-icon-wrapper">
-              <span className="field-icon"></span>
-              <input
-                id="adv-owner"
-                type="text"
-                name="ownerName"
-                placeholder="คุณสมชาย"
-                className="clean-input"
-              />
-            </div>
+            <input
+              id="adv-owner"
+              type="text"
+              name="ownerName"
+              placeholder="คุณสมชาย"
+              className="clean-input"
+            />
           </div>
         </div>
 
         <div className="form-grid-2">
           <div className="form-group">
-            <label htmlFor="adv-email">อีเมลสำหรับเข้าสู่ระบบ <span className="req">*</span></label>
-            <div className="input-icon-wrapper">
-              <span className="field-icon"></span>
-              <input
-                id="adv-email"
-                type="email"
-                name="email"
-                required
-                placeholder="dealer@email.com"
-                className="clean-input"
-              />
-            </div>
+            <label htmlFor="adv-phone">เบอร์โทรศัพท์ติดต่อ <span className="req">*</span></label>
+            <input
+              id="adv-phone"
+              type="tel"
+              name="phone"
+              required
+              placeholder="08X-XXX-XXXX"
+              className="clean-input"
+            />
           </div>
 
           <div className="form-group">
-            <label htmlFor="adv-phone">เบอร์โทรศัพท์ติดต่อ <span className="req">*</span></label>
-            <div className="input-icon-wrapper">
-              <span className="field-icon"></span>
-              <input
-                id="adv-phone"
-                type="tel"
-                name="phone"
-                required
-                placeholder="08X-XXX-XXXX"
-                className="clean-input"
-              />
-            </div>
+            <label htmlFor="adv-line">LINE ID <span className="opt">(ถ้ามี)</span></label>
+            <input
+              id="adv-line"
+              type="text"
+              name="line"
+              placeholder="dealer_line"
+              className="clean-input"
+            />
           </div>
         </div>
 
         <div className="form-grid-2">
           <div className="form-group">
             <label htmlFor="adv-province">จังหวัด</label>
-            <div className="input-icon-wrapper">
-              <span className="field-icon"></span>
-              <input
-                id="adv-province"
-                type="text"
-                name="province"
-                placeholder="เช่น เชียงใหม่"
-                className="clean-input"
-              />
-            </div>
+            <input
+              id="adv-province"
+              type="text"
+              name="province"
+              placeholder="เช่น เชียงใหม่"
+              className="clean-input"
+            />
           </div>
 
           <div className="form-group">
-            <label htmlFor="adv-line">LINE ID <span className="opt">(ถ้ามี)</span></label>
-            <div className="input-icon-wrapper">
-              <span className="field-icon"></span>
-              <input
-                id="adv-line"
-                type="text"
-                name="line"
-                placeholder="dealer_line"
-                className="clean-input"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="adv-address">ที่อยู่เต็นท์รถ / สถานที่ตั้ง</label>
-          <div className="input-icon-wrapper">
-            <span className="field-icon"></span>
+            <label htmlFor="adv-address">ที่อยู่เต็นท์รถ / สถานที่ตั้ง</label>
             <input
               id="adv-address"
               type="text"
@@ -181,27 +150,42 @@ export function AdvertiserRegisterForm({ onBack, onComplete, onNavigateToLogin }
           </div>
         </div>
 
-        <div className="form-group">
-          <label htmlFor="adv-password">รหัสผ่าน <span className="req">*</span></label>
-          <div className="input-icon-wrapper">
-            <span className="field-icon"></span>
+        <div className="auth-form-section-title">ข้อมูลสำหรับเข้าสู่ระบบ</div>
+
+        <div className="form-grid-2">
+          <div className="form-group">
+            <label htmlFor="adv-email">อีเมล <span className="req">*</span></label>
             <input
-              id="adv-password"
-              type={showPassword ? 'text' : 'password'}
-              name="password"
+              id="adv-email"
+              type="email"
+              name="email"
               required
-              placeholder="อย่างน้อย 6 ตัวอักษร"
+              placeholder="dealer@email.com"
               className="clean-input"
             />
-            <button
-              type="button"
-              className="password-toggle-btn"
-              onClick={() => setShowPassword(!showPassword)}
-              title={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
-              tabIndex={-1}
-            >
-              {showPassword ? '🙈' : '👁️'}
-            </button>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="adv-password">รหัสผ่าน <span className="req">*</span></label>
+            <div className="input-icon-wrapper">
+              <input
+                id="adv-password"
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                required
+                placeholder="อย่างน้อย 6 ตัวอักษร"
+                className="clean-input has-trailing-btn"
+              />
+              <button
+                type="button"
+                className="password-toggle-btn"
+                onClick={() => setShowPassword(!showPassword)}
+                title={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                tabIndex={-1}
+              >
+                {showPassword ? '🙈' : '👁️'}
+              </button>
+            </div>
           </div>
         </div>
 

@@ -6377,3 +6377,197 @@
   border-color: #0f172a;
   color: #ffffff;
 }
+
+
+/* ==========================================================================
+   AUTH FORMS (LOGIN / AGENT REGISTER / DEALER REGISTER) - MODERN COMPACT UI
+   ========================================================================== */
+.auth-card-split {
+  grid-template-columns: minmax(420px, 560px) minmax(320px, 440px);
+}
+
+.auth-form-side {
+  padding: 32px 38px;
+  justify-content: flex-start;
+}
+
+.auth-top-bar {
+  margin-bottom: 14px;
+}
+
+.auth-brand-header {
+  margin-bottom: 10px;
+}
+
+.auth-heading {
+  margin-bottom: 14px;
+}
+
+.auth-heading h2 {
+  font-size: 25px;
+  margin-bottom: 4px;
+}
+
+.auth-subtitle {
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.auth-form-badge {
+  font-size: 12.5px;
+  padding: 6px 12px;
+  margin-bottom: 14px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #64748b;
+  letter-spacing: 0.3px;
+  margin-top: 4px;
+  margin-bottom: -2px;
+}
+
+.auth-form-section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e2e8f0;
+}
+
+.auth-form .form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.auth-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 0;
+}
+
+.auth-form .form-group label,
+.auth-form .form-grid-2 label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.auth-form .form-group label .req {
+  color: #ef4444;
+  margin-left: 0;
+}
+
+.auth-form .form-group label .opt {
+  color: #94a3b8;
+  font-weight: 500;
+  font-size: 11.5px;
+}
+
+.auth-form .input-icon-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.auth-form .field-icon:empty {
+  display: none;
+}
+
+.auth-form .clean-input,
+.auth-form .form-grid-2 input.clean-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #0f172a;
+  box-sizing: border-box;
+  outline: none;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.auth-form .clean-input.has-trailing-btn,
+.auth-form .form-grid-2 input.clean-input.has-trailing-btn,
+.auth-form .input-icon-wrapper .clean-input {
+  padding-right: 42px;
+}
+
+.auth-form .clean-input::placeholder,
+.auth-form .form-grid-2 input.clean-input::placeholder {
+  color: #94a3b8;
+  font-size: 13.5px;
+}
+
+.auth-form .clean-input:hover,
+.auth-form .form-grid-2 input.clean-input:hover {
+  border-color: #cbd5e1;
+  background: #ffffff;
+}
+
+.auth-form .clean-input:focus,
+.auth-form .form-grid-2 input.clean-input:focus {
+  background: #ffffff;
+  border-color: #f97316;
+  box-shadow: 0 0 0 3.5px rgba(249, 115, 22, 0.12);
+}
+
+.auth-form .form-checkbox-group {
+  margin-top: 2px;
+}
+
+.auth-form .auth-primary-btn {
+  height: 46px;
+  margin-top: 4px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.auth-switch-prompt {
+  margin-top: 16px;
+  padding-top: 14px;
+}
+
+@media (max-width: 900px) {
+  .auth-card-split {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-form-side {
+    padding: 24px 20px;
+  }
+}
+
+@media (max-width: 576px) {
+  .auth-form .form-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .auth-form .clean-input,
+  .auth-form .form-grid-2 input.clean-input {
+    height: 44px;
+    font-size: 16px;
+  }
+}

@@ -71,10 +71,11 @@ export function AgentRegisterForm({ onBack, onComplete, onNavigateToLogin }) {
           </div>
         )}
 
-        <div className="form-group">
-          <label htmlFor="reg-name">ชื่อ-นามสกุล <span className="req">*</span></label>
-          <div className="input-icon-wrapper">
-            <span className="field-icon"></span>
+        <div className="auth-form-section-title">ข้อมูลส่วนตัวและช่องทางติดต่อ</div>
+
+        <div className="form-grid-2">
+          <div className="form-group">
+            <label htmlFor="reg-name">ชื่อ-นามสกุล <span className="req">*</span></label>
             <input
               id="reg-name"
               type="text"
@@ -84,12 +85,49 @@ export function AgentRegisterForm({ onBack, onComplete, onNavigateToLogin }) {
               className="clean-input"
             />
           </div>
+
+          <div className="form-group">
+            <label htmlFor="reg-province">จังหวัด</label>
+            <input
+              id="reg-province"
+              type="text"
+              name="province"
+              placeholder="เช่น เชียงใหม่"
+              className="clean-input"
+            />
+          </div>
         </div>
 
-        <div className="form-group">
-          <label htmlFor="reg-email">อีเมลสำหรับเข้าสู่ระบบ <span className="req">*</span></label>
-          <div className="input-icon-wrapper">
-            <span className="field-icon"></span>
+        <div className="form-grid-2">
+          <div className="form-group">
+            <label htmlFor="reg-phone">เบอร์โทรศัพท์ <span className="req">*</span></label>
+            <input
+              id="reg-phone"
+              type="tel"
+              name="phone"
+              required
+              placeholder="08X-XXX-XXXX"
+              className="clean-input"
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="reg-line">LINE ID <span className="opt">(ถ้ามี)</span></label>
+            <input
+              id="reg-line"
+              type="text"
+              name="line"
+              placeholder="line_id"
+              className="clean-input"
+            />
+          </div>
+        </div>
+
+        <div className="auth-form-section-title">ข้อมูลสำหรับเข้าสู่ระบบ</div>
+
+        <div className="form-grid-2">
+          <div className="form-group">
+            <label htmlFor="reg-email">อีเมล <span className="req">*</span></label>
             <input
               id="reg-email"
               type="email"
@@ -99,65 +137,17 @@ export function AgentRegisterForm({ onBack, onComplete, onNavigateToLogin }) {
               className="clean-input"
             />
           </div>
-        </div>
-
-        <div className="form-grid-2">
-          <div className="form-group">
-            <label htmlFor="reg-phone">เบอร์โทรศัพท์ <span className="req">*</span></label>
-            <div className="input-icon-wrapper">
-              <span className="field-icon"></span>
-              <input
-                id="reg-phone"
-                type="tel"
-                name="phone"
-                required
-                placeholder="08X-XXX-XXXX"
-                className="clean-input"
-              />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="reg-line">LINE ID <span className="opt">(ถ้ามี)</span></label>
-            <div className="input-icon-wrapper">
-              <span className="field-icon"></span>
-              <input
-                id="reg-line"
-                type="text"
-                name="line"
-                placeholder="line_id"
-                className="clean-input"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="form-grid-2">
-          <div className="form-group">
-            <label htmlFor="reg-province">จังหวัด</label>
-            <div className="input-icon-wrapper">
-              <span className="field-icon"></span>
-              <input
-                id="reg-province"
-                type="text"
-                name="province"
-                placeholder="เช่น เชียงใหม่"
-                className="clean-input"
-              />
-            </div>
-          </div>
 
           <div className="form-group">
             <label htmlFor="reg-password">รหัสผ่าน <span className="req">*</span></label>
             <div className="input-icon-wrapper">
-              <span className="field-icon"></span>
               <input
                 id="reg-password"
                 type={showPassword ? 'text' : 'password'}
                 name="password"
                 required
                 placeholder="อย่างน้อย 6 ตัวอักษร"
-                className="clean-input"
+                className="clean-input has-trailing-btn"
               />
               <button
                 type="button"
